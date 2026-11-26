@@ -36,15 +36,32 @@
 
 ## 安装
 
-将本目录整体复制到 Trae 的技能目录：
+**第1步：下载本仓库**
+
+方式任选其一：
 
 ```powershell
-# 项目级（仅当前工作区可用）
-Copy-Item paper_reading_ppt_skill <你的项目>\.trae\skills\paper-reading-ppt -Recurse
-
-# 或全局（所有项目可用）
-Copy-Item paper_reading_ppt_skill $HOME\.trae-cn\skills\paper-reading-ppt -Recurse
+# 方式A：git克隆
+git clone https://github.com/ZhuSiJia2/paper_reading_ppt_skill.git
+cd paper_reading_ppt_skill
 ```
+
+或方式B：网页点绿色 **Code** 按钮 → **Download ZIP**，解压后进入目录。
+
+**第2步：复制到 Agent 的技能目录**
+
+```powershell
+# Trae：项目级（仅当前工作区可用）
+Copy-Item . <你的项目>\.trae\skills\paper-reading-ppt -Recurse
+
+# Trae：全局（所有项目可用）
+Copy-Item . $HOME\.trae-cn\skills\paper-reading-ppt -Recurse
+
+# Claude Code
+Copy-Item . $HOME\.claude\skills\paper-reading-ppt -Recurse
+```
+
+claude.ai 网页版：下载 ZIP 后在 Settings → Capabilities → Skills 上传即可。
 
 依赖（首次使用时自动提示安装亦可）：
 
@@ -60,6 +77,27 @@ python -m pip install pymupdf pdfplumber python-pptx pillow matplotlib
 - 「进入细读」+ 随时提问（如「式(7)为什么要取中位数？」）
 - 「提取关键图表」
 - 「生成汇报PPT」（先给大纲，确认后出成品）
+
+## 在其他 Agent 中使用
+
+本技能不依赖任何 Trae 私有 API，本质是「SKILL.md 说明书 + Python 脚本 + 规范文档」，可移植。
+
+**原生支持 Skills 规范的 Agent**（直接放进技能目录即可）：
+
+| Agent | 安装位置 |
+|---|---|
+| Claude Code / claude.ai | `~/.claude/skills/paper-reading-ppt/`，claude.ai 网页版在设置中上传 |
+
+**无 Skills 机制的 Agent**（Kimi、千问/Qwen Code、ChatGPT 等）：只要该 Agent 能读本地文件并能执行 Python，把整个文件夹交给它并说：
+
+> 严格按 SKILL.md 执行四阶段工作流，每阶段停下等我确认，脚本用 scripts/ 目录下的。
+
+效果基本等价，注意两点：
+
+- 网页版聊天（文件系统受限）只能完成阶段一初筛、阶段二问答等读报告类任务，阶段三、四需要完整文件+shell 能力（Kimi CLI、Qwen Code 等命令行 Agent 可完整跑通）；
+- 四阶段闸门依赖模型指令遵循能力，弱模型可能不停确认就一冲到底，可在指令里重复强调。
+
+**最通用挂载方式**：把 `scripts/` 下四个脚本包装成 MCP server，所有支持 MCP 的客户端都能当工具调用。
 
 ## 目录结构
 
