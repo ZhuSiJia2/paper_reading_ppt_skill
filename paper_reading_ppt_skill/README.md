@@ -1,0 +1,110 @@
+# paper_reading_ppt_skill
+
+> 技能名 `paper-reading-ppt`，安装目录与本仓库同名。
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
+对上传的学术论文 PDF 执行四阶段研读工作流的 [Trae](https://www.trae.ai/) Agent Skill：
+**初筛评分 → 细读与双层问答 → 图文提取 → 生成蓝条白底风格中文汇报 PPT**。
+
+从一个 PDF 到一份可直接用于组会的 17 页汇报 PPT，全程中文、逐阶段确认、所有数值可溯源。
+
+## 效果预览
+
+| 封面 | 关键公式页 |
+|---|---|
+| ![封面](docs/screenshot_cover.png) | ![公式页](docs/screenshot_formulas_page.png) |
+
+| 方法图页 | 双图机理对比 |
+|---|---|
+| ![图页](docs/screenshot_figure_page.png) | ![双图](docs/screenshot_two_figures.png) |
+
+## 工作流
+
+```
+阶段一 初筛        粗读标题/摘要/图表，四维度评分（文章类型/可复现性/新颖性/学术影响力）
+                   → 产出 screening.md，给出 细读/略读/不读 建议，停下等确认
+阶段二 细读+问答   六节固定结构细读报告；任何提问以「小白版≤150字 + 专业版含出处」双层回答
+                   → 产出 detailed_reading.md，停下等确认
+阶段三 图文提取    位图+矢量图区域检测裁剪，长表格精简重绘，每图配≤30字说明
+                   → 产出 figures/ 与 figures_index.md，停下等确认
+阶段四 PPT生成     先出逐页大纲（含要点/配图/演讲备注），确认后生成成品
+                   → 产出 outline.json 与 汇报PPT.pptx
+```
+
+每阶段产出后强制停下等用户确认；声明「全自动，不逐步确认」可连续执行。
+
+## 安装
+
+将本目录整体复制到 Trae 的技能目录：
+
+```powershell
+# 项目级（仅当前工作区可用）
+Copy-Item paper_reading_ppt_skill <你的项目>\.trae\skills\paper-reading-ppt -Recurse
+
+# 或全局（所有项目可用）
+Copy-Item paper_reading_ppt_skill $HOME\.trae-cn\skills\paper-reading-ppt -Recurse
+```
+
+依赖（首次使用时自动提示安装亦可）：
+
+```powershell
+python -m pip install pymupdf pdfplumber python-pptx pillow matplotlib
+```
+
+## 使用
+
+在 Trae 中上传论文 PDF，说：
+
+- 「帮我初筛这篇论文」
+- 「进入细读」+ 随时提问（如「式(7)为什么要取中位数？」）
+- 「提取关键图表」
+- 「生成汇报PPT」（先给大纲，确认后出成品）
+
+## 目录结构
+
+```
+paper_reading_ppt_skill/
+├── SKILL.md           # Agent入口：四阶段工作流与各阶段输出模板
+├── scripts/
+│   ├── screen_paper.py    # 初筛素材抽取（标题/摘要/章节/题注/代码链接）
+│   ├── extract_figures.py # 位图+矢量图检测裁剪，生成图件清单
+│   ├── redraw_table.py    # 长表精简重绘（PDF带框/CSV双模式）
+│   └── generate_ppt.py    # 按大纲JSON生成PPT，图片强制真实嵌入
+├── references/
+│   ├── scoring_rubric.md       # 四维度评分锚点
+│   ├── dual_layer_style.md     # 双层解释写作规范
+│   └── ppt_outline_template.md # outline.json 字段说明与页型示例
+└── assets/
+    └── 文献阅读汇报模板_蓝条白底.pptx   # PPT视觉基准样张
+```
+
+## PPT 设计系统
+
+深蓝 `02406C` 全宽横条 + 白底，辅蓝 `4E86C3`，浅蓝卡片 `EAF2FB`，强调红 `C00000`，中文微软雅黑，16:9。
+10 种页型：封面 / 目录 / 编号要点 / 单图页 / 双图对比页 / 机制流程页 / **关键公式页** / 表格页 / 四卡页 / 三列总结页 / 结束页。
+
+两条硬约束：
+
+- `outline.json` 是唯一生成接口，`generate_ppt.py` 内置全部经过验证的版式——结论条、编号卡片、双栏图文均由脚本产出，不依赖手写页代码；
+- 讲者提示（`note`/`guide` 字段）只写入 PPT 备注页，严禁渲染为页面可见元素，生成后按清单自检。
+
+换配色只需修改 `scripts/generate_ppt.py` 顶部的颜色常量。
+
+## 已知局限
+
+| 场景 | 表现 | 预案 |
+|---|---|---|
+| booktabs 三线表 | pdfplumber 只抽到框线 | 从全文导出核心行列 CSV，`redraw_table.py --csv` 重绘 |
+| 多图纵向合并区域 | 被检测为一个图块 | 按题注坐标二次拆分（search_for 定位题注的思路） |
+| 双栏正文误报 | 文本区被判为图区域 | 在 figures_index.md 中人工剔除 |
+| 期刊分区/被引量 | 无法联网核验时 | 按规范标「未知」，禁止编造 |
+
+## 适用范围
+
+任何学术论文 PDF。工作流与领域无关；PPT 页型面向实验型论文（方法+结果+消融结构），
+综述与理论类论文可复用但大纲需自行组织。演示截图中的论文图件版权归原论文所有，仅作效果展示。
+
+## License
+
+[MIT](LICENSE)
